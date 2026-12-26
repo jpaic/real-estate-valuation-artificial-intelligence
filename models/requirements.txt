@@ -1,0 +1,10 @@
+-r ../site/requirements.txt
+scipy==1.17.1
+matplotlib==3.10.8
+seaborn==0.13.2
+tensorflow==2.21.0
+xgboost==3.3.0
+catboost==1.2.10
+shap==0.52.0
+jupyterlab==4.5.6
+ipykernel==7.2.0

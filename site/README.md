@@ -1,12 +1,29 @@
-# Kvadrat · Procena cena nekretnina u Beogradu
+# Kvadrat · Estimating property prices in Belgrade
 
-Diplomski rad o proceni oglašenih cena. Stranice Istraživanje, Podaci, Metodologija i Rezultati prikazuju poređenje sedam modela. Mapa, pretraga oglasa i demonstracija modela dopunjuju analizu.
+An interactive companion to the [research notebook](../models/real_estate_valuation.ipynb). Explore the sample, compare seven regression models, inspect validation folds and try the price estimator. English is the default. The language menu also offers Serbian (Latin script) and stores the choice in the browser when local storage is available.
 
 The homepage compares test metrics to five-fold means. The notebook used three-fold parameter search on training data before five-fold evaluation. This is not nested CV. Study charts use the notebook table, the cleaned rows and the rebuilt LightGBM holdout predictions. For the SHAP chart, build.py combines one-hot contributions within each original feature per observation, verifies additivity on the log scale, then averages absolute values over all holdout rows.
 
 Open `index.html` in a current desktop or mobile browser. The dashboard, map and estimator work offline with the generated `snapshot.js` alongside the page. Only the source links require internet access.
 
-## Rebuild from the repository root
+## Deploy the website on Vercel
+
+1. Import the GitHub repository as a new Vercel project.
+2. Set **Root Directory** to `site` and choose **Other** as the framework preset.
+3. Leave the build and output overrides disabled and select **Deploy**.
+
+The [Vercel configuration](vercel.json) skips dependency installation and runs `node publish.mjs`. It copies the browser files to `dist/`. The committed snapshot contains the data and trained estimator. Deployment requires no environment variables, Python installation, raw CSV or notebook execution. Each route uses a URL fragment such as `/#methods`.
+
+To preview the same output locally, run these commands from the repository root and open [localhost:8000](http://localhost:8000).
+
+```sh
+node site/publish.mjs
+python -m http.server 8000 --bind 127.0.0.1 --directory site/dist
+```
+
+See [Vercel build settings](https://vercel.com/docs/builds/configure-a-build) and the [project configuration reference](https://vercel.com/docs/project-configuration/vercel-json).
+
+## Rebuild the research snapshot from the repository root
 
 Tested with Python 3.13. Use a virtual environment and run the following commands.
 
@@ -15,7 +32,7 @@ python -m pip install -r site/requirements.txt
 python site/build.py
 ```
 
-The script reads `data/processed/nekretnine_listings.csv` and the saved seven-model comparison in `models/procena_vrednosti_nekretnina.ipynb`. The local CSV is needed only to rebuild the included `snapshot.js`. The snapshot uses sequential sample numbers, coordinates rounded to three decimal places, and distances rounded to 0.1 km. Original listing IDs, links, addresses and contact details are omitted. The map and estimator use these approximate locations and distances. Training and evaluation use the original precision.
+The script reads `data/processed/nekretnine_listings.csv` and the saved seven-model comparison in `models/real_estate_valuation.ipynb`. The local CSV is needed only to rebuild the included `snapshot.js`. The snapshot uses sequential sample numbers, coordinates rounded to three decimal places, and distances rounded to 0.1 km. Original listing IDs, links, addresses and contact details are omitted. The map and estimator use these approximate locations and distances. Training and evaluation use the original precision.
 
 The build applies the notebook’s visibility, category, price, area and duplication rules. It trains LightGBM with the saved settings on the original 80% training split and exports numeric scaling parameters, one-hot categories and decision trees. The methodology page displays precomputed scores from five shuffled folds (seed 42). Each fold fits fresh preprocessing and model instances on 1,136 rows and validates on 284. The build checks the means and population standard deviations of all four metrics, along with the four holdout scores, against the notebook and stops on a mismatch. Refresh the notebook table and review the study commentary and sample counts in study.js if you change the data or training procedure.
 

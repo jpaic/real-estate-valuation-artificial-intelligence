@@ -118,7 +118,7 @@ def train(data, reference):
 
 def comparison(root):
     # Read the saved evaluation table without executing any notebook code.
-    nb = json.loads((root/'models/procena_vrednosti_nekretnina.ipynb').read_text('utf-8'))
+    nb = json.loads((root/'models/real_estate_valuation.ipynb').read_text('utf-8'))
     for cell in nb['cells']:
         for out in cell.get('outputs', []):
             html = ''.join(out.get('data', {}).get('text/html', []))

@@ -15,7 +15,7 @@ function project(x,y){
   const m=6378137, k=Math.PI/180;
   return [(m*x*k-2270000)/5,(5590000-m*Math.asinh(Math.tan(y*k)))/5];
 }
-function mountMap(root,selection){
+function mountMap(root,selection,viewport){
   destroyMap();
   const cut=breaks[mapMetric];
   const marks=selection.filter(r=>r.lat&&r.lon).map(r=>({
@@ -23,12 +23,12 @@ function mountMap(root,selection){
   }));
   const tools=$('.mapTools',root.closest('.mapCard'));
   tools.style.display=marks.length?'':'none';
-  if(!marks.length){toggleMap=()=>{};root.innerHTML='<div class="empty">Za ovaj izbor nema koordinata.</div>';return}
+  if(!marks.length){toggleMap=()=>{};root.innerHTML=`<div class="empty">${ui.noCoords}</div>`;return}
   if(!basePaths.water)for(const [key,value] of Object.entries(geography))basePaths[key]=new Path2D(value);
-  const unit=n=>mapMetric==='area'?n+' m²':mapMetric==='price'?n/1000+' hilj. €':eur(n);
+  const unit=n=>mapMetric==='area'?n+' m²':mapMetric==='price'?(language==='en'?'€'+n/1000+'k':n/1000+' hilj. €'):eur(n);
   root.innerHTML=`<div class="mapArea">
-    <canvas tabindex="0" aria-label="Broj oglasa na mapi je ${marks.length}. Strelice pomeraju mapu, plus i minus menjaju razmeru."></canvas>
-    <div class="zoom"><button aria-label="Uvećaj">${icon('plus',19)}</button><button aria-label="Umanji">${icon('minus',19)}</button><button aria-label="Prikaži sve lokacije" title="Prikaži sve lokacije">${icon('target')}</button></div>
+    <canvas tabindex="0" aria-label="${ui.mapCount} ${fmt(marks.length)}${ui.mapKeys}"></canvas>
+    <div class="zoom"><button aria-label="${ui.zoomIn}">${icon('plus',19)}</button><button aria-label="${ui.zoomOut}">${icon('minus',19)}</button><button aria-label="${ui.fit}" title="${ui.fit}">${icon('target')}</button></div>
     <div class="tip" hidden></div>
     <div class="credits"><a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></div>
   </div>
@@ -37,6 +37,7 @@ function mountMap(root,selection){
   const canvas=$('canvas',root),ctx=canvas.getContext('2d'), tip=$('.tip',root);
   const card=root.closest('.mapCard'),expand=$('[data-action=expand]',card);
   let w,h,cx,cy,scale,drag,frame,initial=true;
+  root.getViewport=()=>scale?{cx,cy,scale}:undefined;
   const layers=['header','footer','.mapIntro','.stats','.ranking','.preview'];
   function isolate(on){
     for(const sel of layers){const el=$(sel);if(el)el.inert=on}
@@ -55,7 +56,8 @@ function mountMap(root,selection){
     canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);ctx.scale(ratio,ratio);
     if(initial){
       initial=false;
-      if(new Set(marks.map(m=>m.r.city)).size<=2||marks.length<=12)fit();
+      if(viewport)({cx,cy,scale}=viewport);
+      else if(new Set(marks.map(m=>m.r.city)).size<=2||marks.length<=12)fit();
       else{
         [cx,cy]=project(20.438,44.805);
         scale=Math.max(.101,Math.min(w/4380,h/2650));
@@ -93,7 +95,7 @@ function mountMap(root,selection){
     }
     if(scale>.072){
       ctx.fillStyle='#a6c8e0';ctx.font='italic 12px Inter, sans-serif';
-      for(const [name,lon,lat,angle] of [['Dunav',20.474,44.84,.2],['Sava',20.424,44.793,.53]]){
+      for(const [name,lon,lat,angle] of [[ui.danube,20.474,44.84,.2],['Sava',20.424,44.793,.53]]){
         ctx.save();ctx.translate(...screen(project(lon,lat)));ctx.rotate(angle);ctx.fillText(name,0,0);ctx.restore();
       }
     }
@@ -136,7 +138,7 @@ function mountMap(root,selection){
     if(!m)return;
     tip.style.left=Math.max(8,Math.min(m.x-76,w-165))+'px';
     tip.style.top=(m.y<75?m.y+15:m.y-70)+'px';
-    tip.innerHTML=`<b>${eur(m.r.price)} · ${fmt(m.r.area)} m²</b><br>${esc(m.r.city)}`;
+    tip.innerHTML=`<b>${eur(m.r.price)} · ${fmt(m.r.area)} m²</b><br>${esc(cityLabel(m.r.city))}`;
   };
   canvas.onpointerup=e=>{
     if(drag&&Math.hypot(e.offsetX-drag.x,e.offsetY-drag.y)<5){
@@ -151,7 +153,7 @@ function mountMap(root,selection){
   toggleMap=()=>{
     const on=card.classList.toggle('expanded');
     document.body.classList.toggle('mapOpen',on);isolate(on);
-    expand.innerHTML=icon(on?'close':'expand',18);expand.setAttribute('aria-label',on?'Zatvori mapu':'Proširi mapu');
+    expand.innerHTML=icon(on?'close':'expand',18);expand.setAttribute('aria-label',on?ui.collapse:ui.expand);
     expand.focus({preventScroll:true});
   };
   document.addEventListener('keydown',key);

@@ -35,24 +35,28 @@ function icon(id,size=18) {
 }
 $$('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)));
 const esc = s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const fmt = n=>Number(n).toLocaleString('sr-Latn-RS',{maximumFractionDigits:1});
-const eur = n=>fmt(Math.round(n))+' €';
+const fmt = n=>Number(n).toLocaleString(locale,{maximumFractionDigits:1});
+const eur = n=>language==='en'?'€'+fmt(Math.round(n)):fmt(Math.round(n))+' €';
 const unique = values=>[...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'sr-Latn'));
 const median = a=>{a.sort((a,b)=>a-b);return (a[Math.floor(a.length/2)]+a[Math.floor((a.length-1)/2)])/2};
 const norm = s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replaceAll('đ','dj');
 const types = {'Samostalna porodična vila':'Vila','Samostalna porodična kuća':'Kuća','Višeporodična kuća':'Kuća','Vikendica':'Kuća','Seosko imanje':'Kuća','sobe':'Soba','Duplex':'Dupleks','Penthaus':'Penthaus','Garsonjera':'Garsonjera'};
-const amenities=['Lift','Balkon','Terasa','Podrum','Namešteno'];
-const heating={Autonomo:'Individualno',Centralizzato:'Centralno',Assente:'Bez grejanja'};
+const amenities=['lift','balcony','terrace','basement','furnished'];
+const typeKeys={Stan:'apartment',Vila:'villa','Kuća':'house',Soba:'room',Dupleks:'duplex',Penthaus:'penthouse',Garsonjera:'studio'};
+const typeLabel=key=>ui[typeKeys[key]];
+const cityLabel=key=>key==='Nepoznato'?ui.unknown:key;
+const displayRooms=value=>value?String(value).replace('.',language==='sr'?',':'.'):'—';
+const heating=()=>({Autonomo:ui.individual,Centralizzato:ui.central,Assente:ui.noHeat});
 if(typeof snapshot==='undefined'){
-  $('#main').innerHTML='<h1>Nedostaju podaci</h1><p>U korenskom direktorijumu projekta pokreni <code>python site/build.py</code>.</p>';
+  $('#main').innerHTML=`<h1>${ui.missingData}</h1><p>${ui.buildHint} <code>python site/build.py</code>.</p>`;
   throw new Error('Missing snapshot.js');
 }
 const rows=snapshot.records.map(([id,city,hood,typology,price,area,rooms,baths,floor,fresh,lat,lon,distance,heat,...features])=>
   ({id,city:city||'Nepoznato',hood,typology,price,area,rooms,baths,floor,fresh,lat,lon,distance,heat,features,
     type:types[typology]||'Stan',unit:price/area}));
 const cities=unique(rows.map(r=>r.city)).filter(v=>v!=='Nepoznato');
-const categories=unique(rows.map(r=>r.type));
-const exportButton=()=>'<button class="primary" data-action="export">'+icon('download')+'Preuzmi CSV</button>';
+const categories=()=>unique(rows.map(r=>r.type)).map(k=>[k,typeLabel(k)]).sort((a,b)=>a[1].localeCompare(b[1],locale));
+const exportButton=()=>'<button class="primary" data-action="export">'+icon('download')+ui.export+'</button>';
 let filters={}, filtered=rows, route='', rank='unit', order='price', direction=-1, page=0, query='';
 const modal=$('#modal');
 const main=$('main');
@@ -65,15 +69,15 @@ function options(values,selected=''){
 function select(name,label,values,value,ico=''){
   return `<div class="select">${ico?icon(ico):''}<select name="${name}" aria-label="${label}">${options(values,value)}</select>${icon('down',15)}</div>`;
 }
-const roomOptions=[['','Broj soba'],['1','1 soba'],['1.5','1,5 soba'],['2','2 sobe'],['2.5','2,5 soba'],['3','3 sobe'],['3.5','3,5 soba'],['4','4 sobe'],['5','5+ soba']];
+const roomOptions=()=>[['',ui.roomCount],['1',ui.one],['1.5',ui.oneHalf],['2',ui.two],['2.5',ui.twoHalf],['3',ui.three],['3.5',ui.threeHalf],['4',ui.four],['5',ui.five]];
 function controlBar(){
   const more=Object.keys(filters).filter(k=>!['city','type','rooms'].includes(k)).length;
   return `<div class="filters">
-    ${select('city','Opština',[['','Sve opštine'],...cities,'Nepoznato'],filters.city,'building')}
-    ${select('type','Tip nekretnine',[['','Sve vrste nekretnina'],...categories],filters.type,'house')}
-    ${select('rooms','Broj soba',roomOptions,filters.rooms,'rooms')}
-    <button data-action="filter">${icon('filter')}Više filtera${more?' ('+more+')':''}</button>
-    ${Object.keys(filters).length?'<button class="reset" data-action="clear">Poništi</button>':''}
+    ${select('city',ui.city,[['',ui.allCities],...cities,['Nepoznato',ui.unknown]],filters.city,'building')}
+    ${select('type',ui.propertyType,[['',ui.allTypes],...categories()],filters.type,'house')}
+    ${select('rooms',ui.roomCount,roomOptions(),filters.rooms,'rooms')}
+    <button data-action="filter">${icon('filter')}${ui.filters}${more?' ('+more+')':''}</button>
+    ${Object.keys(filters).length?`<button class="reset" data-action="clear">${ui.reset}</button>`:''}
   </div>`;
 }
 function matches(r){
@@ -86,12 +90,12 @@ function matches(r){
 }
 function filterDialog(){
   const range=(key,label)=>`<fieldset><legend>${label}</legend><div class="pair">${['min','max'].map(s=>
-    `<input type="number" name="${s+key}" placeholder="${s==='min'?'Minimum':'Maksimum'}" aria-label="${s} ${label}" min="0" step="any" value="${filters[s+key]||''}">`).join('')}</div></fieldset>`;
-  openDialog('Više filtera',`<form id="advanced">${range('Price','Oglašena cena (€)')}${range('Area','Površina (m²)')}
-  <fieldset><legend>Sadržaj oglasa</legend><div class="checks">${['new',...amenities].map(a=>
-    `<label><input type="checkbox" name="${a}" ${filters[a]?'checked':''}>${a==='new'?'Novogradnja':a}</label>`).join('')}</div></fieldset>
-  <p class="muted">U obzir ulaze samo pogodnosti navedene u oglasu.</p>
-  <div class="between"><button type="button" data-action="clearMore">Poništi izbor</button><button class="primary">Primeni</button></div></form>`);
+    `<input type="number" name="${s+key}" placeholder="${s==='min'?'Minimum':ui.maximum}" aria-label="${s} ${label}" min="0" step="any" value="${filters[s+key]||''}">`).join('')}</div></fieldset>`;
+  openDialog(ui.filters,`<form id="advanced">${range('Price',ui.priceEuro)}${range('Area',ui.areaUnit)}
+  <fieldset><legend>${ui.details}</legend><div class="checks">${['new',...amenities].map(a=>
+    `<label><input type="checkbox" name="${a}" ${filters[a]?'checked':''}>${a==='new'?ui.newBuild:ui[a]}</label>`).join('')}</div></fieldset>
+  <p class="muted">${ui.amenityNote}</p>
+  <div class="between"><button type="button" data-action="clearMore">${ui.resetSelection}</button><button class="primary">${ui.apply}</button></div></form>`);
   const form=$('#advanced');
   form.oninput=()=>{form.maxPrice.setCustomValidity(''); form.maxArea.setCustomValidity('')};
   form.onsubmit=e=>{
@@ -99,7 +103,7 @@ function filterDialog(){
     for(const key of ['Price','Area']){
       const max=form['max'+key];
       if(max.value && +form['min'+key].value>+max.value){
-        max.setCustomValidity('Maksimum mora biti veći ili jednak minimumu.');max.reportValidity();return;
+        max.setCustomValidity(ui.invalidRange);max.reportValidity();return;
       }
     }
     filters={city:filters.city,type:filters.type,rooms:filters.rooms,...Object.fromEntries(new FormData(form))};
@@ -113,7 +117,7 @@ function applyFilters(){
 }
 function openDialog(title,content,wide=false){
   modal.className=wide?'wide':'';
-  modal.innerHTML=`<div class="between"><h2 id="modal-title">${esc(title)}</h2><button aria-label="Zatvori" data-action="close" class="icon">${icon('close',21)}</button></div>${content}`;
+  modal.innerHTML=`<div class="between"><h2 id="modal-title">${esc(title)}</h2><button aria-label="${ui.close}" data-action="close" class="icon">${icon('close',21)}</button></div>${content}`;
   if(!modal.open)modal.showModal();
   modal.scrollTop=0;
 }
@@ -138,56 +142,57 @@ function mini(key,desc){
 }
 function stats(){
   const med=k=>median(filtered.map(r=>r[k]));
-  const data=[['building','Broj oglasa',fmt(filtered.length),'count','Broj oglasa po opštini, uključujući nepoznate lokacije'],
-    ['tag','Medijana cene',eur(med('price')),'price','Raspodela oglašenih cena'],
-    ['euro','Medijana po m²',eur(med('unit')),'unit','Raspodela cena po m²'],
-    ['area','Medijana površine',fmt(med('area'))+' m²','area','Raspodela površina']];
+  const data=[['building',ui.count,fmt(filtered.length),'count',ui.cityCounts],
+    ['tag',ui.medianPrice,eur(med('price')),'price',ui.askingDistribution],
+    ['euro',ui.medianUnit,eur(med('unit')),'unit',ui.unitDistribution],
+    ['area',ui.medianArea,fmt(med('area'))+' m²','area',ui.areaDistribution]];
   return `<div class="stats">${data.map(([i,l,v,k,d])=>`<div class="card stat"><div><span>${icon(i,19)}</span>${l}</div><div><strong>${filtered.length||k==='count'?v:'—'}</strong>${mini(k,d)}</div></div>`).join('')}</div>`;
 }
-const ranks=[['unit','Cena po m²'],['price','Oglašena cena'],['area','Površina'],['count','Broj oglasa']];
+const ranks=()=>[['unit',ui.unit],['price',ui.price],['area',ui.area],['count',ui.count]];
 function ranking(all=false){
   const values=cities.map(city=>{
     const a=filtered.filter(r=>r.city===city);
     return {city,n:a.length,v:rank==='count'?a.length:median(a.map(r=>r[rank]))};
   }).filter(g=>g.n).sort((a,b)=>b.v-a.v);
-  if(!values.length)return '<p class="muted">Nema oglasa sa poznatom opštinom.</p>';
+  if(!values.length)return `<p class="muted">${ui.noCity}</p>`;
   return `<div class="bars">${values.slice(0,all?undefined:7).map(({city,n,v})=>
-    `<button data-action="municipality" data-value="${esc(city)}" title="${esc(city)} · broj oglasa ${n}"><span>${esc(city)}</span><i><b style="width:${100*v/values[0].v}%"></b></i><strong>${rank==='count'?fmt(v):rank==='area'?fmt(v)+' m²':eur(v)}</strong></button>`).join('')}</div>
-    ${!all&&values.length>7?`<button class="textLink" data-action="all">Sve opštine (${values.length}) ${icon('arrow',16)}</button>`:''}`;
+    `<button data-action="municipality" data-value="${esc(city)}" title="${esc(city)} · ${ui.countLabel} ${n}"><span>${esc(city)}</span><i><b style="width:${100*v/values[0].v}%"></b></i><strong>${rank==='count'?fmt(v):rank==='area'?fmt(v)+' m²':eur(v)}</strong></button>`).join('')}</div>
+    ${!all&&values.length>7?`<button class="textLink" data-action="all">${ui.allCities} (${values.length}) ${icon('arrow',16)}</button>`:''}`;
 }
 function empty(){
-  return '<div class="empty"><h2>Nema odgovarajućih oglasa</h2><p>Proširi opseg ili poništi filtere.</p><button class="primary" data-action="clear">Poništi filtere</button></div>';
+  return `<div class="empty"><h2>${ui.noMatches}</h2><p>${ui.widen}</p><button class="primary" data-action="clear">${ui.clearFilters}</button></div>`;
 }
-function overview(){
-  main.innerHTML=`<section class="mapIntro"><div class="between"><h1>Prostorni raspored oglasa</h1>${exportButton()}</div><p class="intro">Boja označava izabranu veličinu. Lokacije su približne. Klik na tačku otvara oglas. Na mapi je ${fmt(filtered.filter(r=>r.lat).length)} od ${fmt(filtered.length)} izabranih oglasa.</p>${controlBar()}</section>${stats()}
+function overview(state={}){
+  main.innerHTML=`<section class="mapIntro"><div class="between"><h1>${ui.mapTitle}</h1>${exportButton()}</div><p class="intro">${ui.mapIntro} ${fmt(filtered.filter(r=>r.lat).length)} ${ui.of} ${fmt(filtered.length)} ${ui.selected}</p>${controlBar()}</section>${stats()}
     ${filtered.length?`<div class="dashboard">
-      <section class="card mapCard"><div class="cardHead"><h2>Mapa oglasa</h2>
-      <div class="mapTools">${select('mapMetric','Boje na mapi',ranks.slice(0,3),mapMetric)}<button class="icon bordered" data-action="expand" aria-label="Proširi mapu">${icon('expand',17)}</button></div></div>
+      <section class="card mapCard"><div class="cardHead"><h2>${ui.listingMap}</h2>
+      <div class="mapTools">${select('mapMetric',ui.colors,ranks().slice(0,3),mapMetric)}<button class="icon bordered" data-action="expand" aria-label="${ui.expand}">${icon('expand',17)}</button></div></div>
       <div id="mapHome"><div id="map"></div></div></section>
-      <section class="card ranking"><div class="cardHead"><h2 title="Medijane po opštinama">Po opštinama</h2>${select('metric','Mera poređenja',ranks,rank)}</div>
+      <section class="card ranking"><div class="cardHead"><h2 title="${ui.cityMedians}">${ui.byCity}</h2>${select('metric',ui.rankBy,ranks(),rank)}</div>
       <div id="rank">${ranking()}</div></section></div>
-      <section class="card preview"><div class="cardHead"><h2>Oglasi</h2><a class="textLink" href="#listings">Svi oglasi ${icon('arrow',16)}</a></div><div id="table">${table(filtered.slice(0,5))}</div></section>`:empty()}`;
-  if(filtered.length) mountMap($('#map'),filtered);
+      <section class="card preview"><div class="cardHead"><h2>${ui.listings}</h2><a class="textLink" href="#listings">${ui.allListings} ${icon('arrow',16)}</a></div><div id="table">${table(filtered.slice(0,5))}</div></section>`:empty()}`;
+  if(filtered.length) mountMap($('#map'),filtered,state.viewport);
 }
 
 function table(data,sortable=false){
-  const heads=[['type','Tip'],['city','Opština'],['area','Površina'],['rooms','Sobe'],['price','Oglašena cena'],['unit','Cena po m²']];
-  return `${sortable?`<div class="mobileSort">${select('mobileOrder','Sortiraj oglase',heads,order)}
-    <button class="icon bordered" data-action="sort" data-value="${order}" aria-label="Obrni redosled">${direction===1?'↑':'↓'}</button></div>`:''}<div class="scroll"><table><thead><tr>${heads.map(([k,l])=>
+  const heads=[['type',ui.type],['city',ui.city],['area',ui.area],['rooms',ui.rooms],['price',ui.price],['unit',ui.unit]];
+  return `${sortable?`<div class="mobileSort">${select('mobileOrder',ui.sort,heads,order)}
+    <button class="icon bordered" data-action="sort" data-value="${order}" aria-label="${ui.reverse}">${direction===1?'↑':'↓'}</button></div>`:''}<div class="scroll"><table><thead><tr>${heads.map(([k,l])=>
     `<th ${sortable&&order===k?'aria-sort="'+(direction===1?'ascending':'descending')+'"':''}>${sortable?`<button data-action="sort" data-value="${k}">${l}${k===order?(direction===1?' ↑':' ↓'):icon('sort',13)}</button>`:l}</th>`).join('')}<th></th></tr></thead>
-    <tbody>${data.map(r=>`<tr data-action="detail" data-value="${r.id}"><td><button>${r.type}${r.fresh?' <small>Novo</small>':''}</button><div class="sub">${esc(r.hood||'Nepoznata lokacija')}</div></td><td>${esc(r.city)}</td><td>${fmt(r.area)} m²<span class="mobileRooms">${r.rooms?' · '+'Sobe '+esc(r.rooms):''}</span></td><td>${esc(r.rooms||'—')}</td><td><b>${eur(r.price)}</b></td><td>${eur(r.unit)}</td><td>${icon('right',16)}</td></tr>`).join('')}</tbody></table></div>`;
+    <tbody>${data.map(r=>`<tr data-action="detail" data-value="${r.id}"><td><button>${typeLabel(r.type)}${r.fresh?` <small>${ui.newListing}</small>`:''}</button><div class="sub">${esc(r.hood||ui.unknownLocation)}</div></td><td>${esc(cityLabel(r.city))}</td><td>${fmt(r.area)} m²<span class="mobileRooms">${r.rooms?' · '+ui.rooms+' '+esc(displayRooms(r.rooms)):''}</span></td><td>${esc(displayRooms(r.rooms))}</td><td><b>${eur(r.price)}</b></td><td>${eur(r.unit)}</td><td>${icon('right',16)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function detail(id){
   const r=rows.find(x=>x.id===+id);
-  const fields=[['Oglašena cena',eur(r.price)],['Cena po m²',eur(r.unit)],['Površina',fmt(r.area)+' m²'],['Sobe',r.rooms],['Kupatila',r.baths],['Sprat',r.floor],['Grejanje',heating[r.heat]],['Novogradnja',r.fresh?'Da':'Ne']];
-  openDialog(r.type+' · '+r.city,`<p>${esc(r.hood||'Nepoznato naselje')}</p>
+  const fields=[[ui.price,eur(r.price)],[ui.unit,eur(r.unit)],[ui.area,fmt(r.area)+' m²'],[ui.rooms,displayRooms(r.rooms)],[ui.baths,r.baths],[ui.floor,r.floor==null?null:fmt(r.floor)],[ui.heat,heating()[r.heat]],[ui.newBuild,r.fresh?ui.yes:ui.no]];
+  openDialog(typeLabel(r.type)+' · '+cityLabel(r.city),`<p>${esc(r.hood||ui.unknownHood)}</p>
     <dl>${fields.map(([l,v])=>`<div><dt>${l}</dt><dd>${esc(v??'—')}</dd></div>`).join('')}</dl>
-    <h3>Navedene pogodnosti</h3><p>${amenities.filter((_,i)=>r.features[i]).join(' · ')||'Nema podataka'}</p>
-    <p class="muted">Oglas br. ${id} u uzorku. Cena i dostupnost su možda promenjene.</p>`);
+    <h3>${ui.amenities}</h3><p>${amenities.filter((_,i)=>r.features[i]).map(a=>ui[a]).join(' · ')||ui.noData}</p>
+    <p class="muted">${ui.listingNumber} ${id} ${ui.stale}</p>`);
 }
 function listed(){
   const q=norm(query.trim());
-  return filtered.filter(r=>norm([r.type,r.city,r.hood,r.id].join(' ')).includes(q)).sort((a,b)=>{
+  return filtered.filter(r=>norm([...messages[typeKeys[r.type]],r.city,cityLabel(r.city),r.hood,r.id].join(' ')).includes(q)).sort((a,b)=>{
+    if(order==='type')return direction*typeLabel(a.type).localeCompare(typeLabel(b.type),locale);
     if(order==='rooms') return direction*((parseFloat(a.rooms)||0)-(parseFloat(b.rooms)||0));
     return direction*(typeof a[order]==='number'?a[order]-b[order]:a[order].localeCompare(b[order]));
   });
@@ -195,12 +200,12 @@ function listed(){
 function fillTable(){
   const data=listed(), size=15;
   const pages=Math.ceil(data.length/size);
-  $('#total').textContent='Oglasi ('+fmt(data.length)+')';
+  $('#total').textContent=ui.listings+' ('+fmt(data.length)+')';
   $('#table').innerHTML=data.length?table(data.slice(page*size,(page+1)*size),true)+`
-    <div class="pager"><button class="icon bordered" aria-label="Prethodna strana" data-action="prev" ${!page?'disabled':''}>${icon('left')}</button>Strana ${page+1} od ${pages}<button class="icon bordered" aria-label="Sledeća strana" data-action="next" ${page+1>=pages?'disabled':''}>${icon('right')}</button></div>`:empty();
+    <div class="pager"><button class="icon bordered" aria-label="${ui.previous}" data-action="prev" ${!page?'disabled':''}>${icon('left')}</button>${ui.page} ${page+1} ${ui.of} ${pages}<button class="icon bordered" aria-label="${ui.next}" data-action="next" ${page+1>=pages?'disabled':''}>${icon('right')}</button></div>`:empty();
 }
 function listings(){
-  main.innerHTML=`<div class="between"><h1>Pregled oglasa</h1>${exportButton()}</div><a class="textLink back" href="#data">← Analiza podataka</a>${controlBar()}<section class="card preview"><div class="cardHead"><h2 id="total"></h2><label class="search">${icon('search')}<input aria-label="Pretraži oglase" type="search" placeholder="Mesto, tip ili broj u uzorku" value="${esc(query)}"></label></div><div id="table"></div></section>`;
+  main.innerHTML=`<div class="between"><h1>${ui.browse}</h1>${exportButton()}</div><a class="textLink back" href="#data">← ${ui.analysis}</a>${controlBar()}<section class="card preview"><div class="cardHead"><h2 id="total"></h2><label class="search">${icon('search')}<input aria-label="${ui.search}" type="search" placeholder="${ui.searchHint}" value="${esc(query)}"></label></div><div id="table"></div></section>`;
   $('.search input').oninput=e=>{query=e.target.value;page=0;fillTable()};
   fillTable();
 }
@@ -215,25 +220,30 @@ function predict(numbers,strings){
   }
   return Math.expm1(sum);
 }
-function estimator(){
+function estimator(state={}){
   const field=(l,n,opts,v)=>`<label>${l}${select(n,l,opts,v)}</label>`;
   const input=(l,n,v,min,max,step=1)=>`<label>${l}<input name="${n}" type="number" required min="${min}" max="${max}" value="${v}" step="${step}"></label>`;
-  main.innerHTML=`<h1>Demonstracija modela</h1><p class="intro">LightGBM procenjuje oglašenu cenu na osnovu podataka o nekretnini. Promeni neki od ulaza i uporedi rezultat.</p>
-  <div class="dashboard estimator"><form class="card padded" id="estimate"><h2>Osobine nekretnine</h2>
+  main.innerHTML=`<h1>${ui.demoTitle}</h1><p class="intro">${ui.demoIntro}</p>
+  <div class="dashboard estimator"><form class="card padded" id="estimate"><h2>${ui.features}</h2>
   <div class="pair">
-    ${field('Opština','city',cities,'Vračar')}${field('Naselje','hood',[])}
-    ${field('Tip nekretnine','type',categories,'Stan')}${input('Površina (m²)','area',75,10,1000,.1)}
-    ${input('Sobe','rooms',3,1,12,.5)}${input('Kupatila','baths',1,1,5)}
-    ${input('Sprat','floor',2,-1,50,.5)}${field('Grejanje','heat',Object.entries(heating),'Centralizzato')}</div>
-    <h3>Pogodnosti iz oglasa</h3><div class="checks">${['Novogradnja',...amenities].map((a,i)=>`<label><input type="checkbox" name="opt${i}" ${[1,3].includes(i)?'checked':''}>${a}</label>`).join('')}</div>
-    <button class="primary">Izračunaj procenu ${icon('arrow')}</button></form>
+    ${field(ui.city,'city',cities,'Vračar')}${field(ui.hood,'hood',[])}
+    ${field(ui.propertyType,'type',categories(),'Stan')}${input(ui.areaUnit,'area',75,10,1000,.1)}
+    ${input(ui.rooms,'rooms',3,1,12,.5)}${input(ui.baths,'baths',1,1,5)}
+    ${input(ui.floor,'floor',2,-1,50,.5)}${field(ui.heat,'heat',Object.entries(heating()),'Centralizzato')}</div>
+    <h3>${ui.listingAmenities}</h3><div class="checks">${[ui.newBuild,...amenities.map(a=>ui[a])].map((a,i)=>`<label><input type="checkbox" name="opt${i}" ${[1,3].includes(i)?'checked':''}>${a}</label>`).join('')}</div>
+    <button class="primary">${ui.calculate} ${icon('arrow')}</button></form>
     <section class="card padded" id="result" aria-live="polite"></section></div>`;
   const form=$('#estimate');
   function neighborhoods(){
     const hoods=unique(rows.filter(r=>r.city===form.city.value).map(r=>r.hood));
     form.hood.innerHTML=options(hoods);
   }
+  if(state.inputs)form.city.value=state.inputs.get('city');
   neighborhoods();
+  if(state.inputs)for(const field of form.elements){
+    if(field.type==='checkbox')field.checked=state.inputs.has(field.name);
+    else if(field.name)field.value=state.inputs.get(field.name);
+  }
   function update(){
     const f=Object.fromEntries(new FormData(form));
     const group=rows.filter(r=>r.hood===f.hood && r.city===f.city);
@@ -244,34 +254,65 @@ function estimator(){
     const value=predict([+f.area,+f.rooms,+f.baths,+f.floor,features.filter(a=>a==='navedeno').length,dist,f.rooms/f.area,+!!f.opt0],
       [typology,f.heat,f.city,f.hood,...features]);
     const similar=group.filter(r=>r.type===f.type && Math.abs(r.area/f.area-1)<=.25);
-    $('#result').innerHTML=`<div class="eyebrow">Procenjena oglašena cena</div><div class="price">${eur(Math.round(value/100)*100)}</div><p>${eur(value/f.area)} po m² · ${esc(f.city)}</p>
-    <hr><h3>Poređenje sa naseljem</h3>
-    <p>${similar.length?`Broj oglasa za isti tip nekretnine u naselju sa površinom u rasponu ±25% je ${similar.length}. Medijana njihove oglašene cene je <b>${eur(median(similar.map(r=>r.price)))}</b>.`:'U naselju nema oglasa istog tipa unutar ±25% zadate površine. Procena može biti nepouzdana.'}</p>
-    <p class="muted">Za udaljenost od centra koristimo medijanu naselja (${fmt(dist)} km). Za stanove tip određujemo prema broju soba, a za kuće koristimo jedan reprezentativni tip.</p>
-    <hr><h3>Kolika je greška modela?</h3><p>Na ${snapshot.model.test} test primera prosečna apsolutna procentualna greška iznosila je ${fmtPct(snapshot.model.score[2])}. Pojedinačno odstupanje može biti veće.</p>
-    <p class="muted">Ovaj rezultat se odnosi na originalne test primere. Demo koristi približne ulaze i ne predviđa konačnu prodajnu cenu.</p><a href="#models" class="textLink">Uporedi modele ${icon('arrow',16)}</a>`;
+    $('#result').innerHTML=`<div class="eyebrow">${ui.estimate}</div><div class="price">${eur(Math.round(value/100)*100)}</div><p>${eur(value/f.area)} ${ui.perUnit} · ${esc(f.city)}</p>
+    <hr><h3>${ui.nearby}</h3>
+    <p>${similar.length?`${ui.similar} ${similar.length}${ui.similarMedian} <b>${eur(median(similar.map(r=>r.price)))}</b>.`:ui.noneNearby}</p>
+    <p class="muted">${ui.approximation} (${fmt(dist)} km)${ui.assumptions}</p>
+    <hr><h3>${ui.howAccurate}</h3><p>${ui.onTest} ${snapshot.model.test} ${ui.testMape} ${fmtPct(snapshot.model.score[2])}${ui.individualError}</p>
+    <p class="muted">${ui.demoNote}</p><a href="#models" class="textLink">${ui.compare} ${icon('arrow',16)}</a>`;
   }
-  form.oninput=()=>{$('#result').innerHTML='<h2>Ulazi su izmenjeni</h2><p>Klikni na „Izračunaj procenu” za novi rezultat.</p>'};
+  form.oninput=()=>{$('#result').innerHTML=`<h2>${ui.changed}</h2><p>${ui.recalculate}</p>`};
   form.city.onchange=neighborhoods;
-  form.onsubmit=e=>{e.preventDefault();update();if(innerWidth<=960)$('#result').scrollIntoView({block:'start'})};update();
+  form.onsubmit=e=>{e.preventDefault();update();if(innerWidth<=960)$('#result').scrollIntoView({block:'start'})};
+  if(state.dirty)form.oninput();else update();
 }
 function download(){
   const data=route==='listings'?listed():route==='map'?filtered:rows;
-  if(!data.length){$('#notice').textContent='Nema oglasa za izvoz.';setTimeout(()=>$('#notice').textContent='',3000);return}
+  if(!data.length){$('#notice').textContent=ui.noExport;setTimeout(()=>$('#notice').textContent='',3000);return}
   const lines=[['sample_id','municipality','neighborhood','type','area_sqm','rooms','bathrooms','price_eur','eur_per_sqm','new_build'],
-    ...data.map(r=>[r.id,r.city,r.hood,r.type,r.area,r.rooms,r.baths,r.price,r.unit.toFixed(2),r.fresh])];
+    ...data.map(r=>[r.id,cityLabel(r.city),r.hood,typeLabel(r.type),r.area,r.rooms,r.baths,r.price,r.unit.toFixed(2),r.fresh])];
   const csv=lines.map(line=>line.map(v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));
   a.download='kvadrat-belgrade-'+data.length+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 }
 const views={overview:study,data:dataset,methods,models:results,map:overview,listings,estimator};
-function render(){
+function render(state){
   clearInterval(photoTimer);
   route=Object.hasOwn(views,location.hash.slice(1))?location.hash.slice(1):'overview';
   $$('nav a').forEach(a=>a.hash==='#'+(route==='listings'?'data':route)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
-  document.title=$('nav [aria-current]').textContent+' · Kvadrat Beograd';
-  destroyMap();views[route]();
+  document.title=$('nav [aria-current]').textContent+' · Kvadrat '+ui.cityName;
+  destroyMap();views[route](state);
 }
+const languageMenu=$('.languageMenu');
+function closeLanguages(){
+  languageMenu.open=false;
+  $('#language').focus({preventScroll:true});
+}
+document.addEventListener('click',event=>{
+  if(!languageMenu.contains(event.target))languageMenu.open=false;
+});
+document.addEventListener('keydown',event=>{
+  if(languageMenu.open&&event.key==='Escape')closeLanguages();
+});
+languageMenu.addEventListener('focusout',event=>{
+  if(event.relatedTarget&&!languageMenu.contains(event.relatedTarget))languageMenu.open=false;
+});
+for(const button of $$('[data-language]'))button.onclick=()=>{
+  closeLanguages();
+  if(button.dataset.language===language)return;
+  const form=$('#estimate');
+  const state={
+    viewport:$('#map')?.getViewport?.(),
+    inputs:form&&new FormData(form),dirty:form&&!$('#result .price'),
+    fold:$$('#folds button').findIndex(el=>el.getAttribute('aria-pressed')==='true'),
+    details:$$('main details').map(el=>el.open),
+    expanded:!!$('.shap.all'),
+    chart:$('select[name=score],select[name=transform],select[name=evaluation]')?.value
+  };
+  setLanguage(button.dataset.language);
+  try{localStorage.setItem('kvadrat.language',language)}catch{/* The current tab still works. */}
+  render(state);
+};
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t.closest('.filters')){filters[t.name]=t.value;applyFilters()}
@@ -289,7 +330,7 @@ document.addEventListener('click',e=>{
     case 'clearMore':$$('#advanced input').forEach(i=>{i.setCustomValidity('');if(i.type==='checkbox')i.checked=false;else i.value=''});break;
     case 'clear':filters={}; query='';applyFilters();break;
     case 'close':modal.close();break;
-    case 'all':openDialog('Opštine · '+ranks.find(x=>x[0]===rank)[1],ranking(true),true);break;
+    case 'all':openDialog(ui.municipalities+' · '+ranks().find(x=>x[0]===rank)[1],ranking(true),true);break;
     case 'municipality':filters.city=v;query='';applyFilters();location.hash='listings';break;
     case 'detail':detail(v);break;
     case 'prev':case 'next':page+=el.dataset.action==='next'?1:-1;fillTable();$('.preview').scrollIntoView();break;

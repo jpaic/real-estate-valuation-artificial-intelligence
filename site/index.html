@@ -1,13 +1,15 @@
 <!DOCTYPE html>
-<html lang="sr-Latn">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="theme-color" content="#18222f">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kvadrat · Procena cena nekretnina u Beogradu</title>
+<title>Kvadrat · Estimating property prices in Belgrade</title>
+<meta name="description" content="Explore a machine learning thesis comparing seven regression models on 1,776 Belgrade property listings, with validation scores, interactive maps and a price estimator.">
 <link rel="icon" href="assets/logo.svg">
 <link rel="stylesheet" href="style.css">
 <script defer src="snapshot.js"></script>
+<script defer src="i18n.js"></script>
 <script defer src="assets/map.js"></script>
 <script defer src="map-view.js"></script>
 <script defer src="study.js"></script>
@@ -17,19 +19,29 @@
 <header>
   <div class="wrap head">
     <a class="brand" href="#overview"><img src="assets/logo.svg" width="36" alt="">Kvadrat</a>
-    <nav aria-label="Glavna navigacija">
-      <a href="#overview">Istraživanje</a>
-      <a href="#data">Podaci</a>
-      <a href="#methods">Metodologija</a>
-      <a href="#models">Rezultati</a>
-      <a href="#map">Mapa</a>
-      <a href="#estimator">Demo modela</a>
+    <nav aria-label="Main navigation">
+      <a href="#overview" data-label-key="overview">Research</a>
+      <a href="#data" data-label-key="data">Data</a>
+      <a href="#methods" data-label-key="methods">Methodology</a>
+      <a href="#models" data-label-key="results">Results</a>
+      <a href="#map" data-label-key="map">Map</a>
+      <a href="#estimator" data-label-key="demo">Model demo</a>
     </nav>
-    <a class="sourceLink" href="https://github.com/jpaic/real-estate-valuation-artificial-intelligence" target="_blank" rel="noopener" data-icon="code">Izvorni kod</a>
+    <div class="headerTools">
+      <a class="sourceLink" href="https://github.com/jpaic/real-estate-valuation-artificial-intelligence/blob/main/models/real_estate_valuation.ipynb" target="_blank" rel="noopener" data-icon="code"><span data-label-key="code">Source notebook</span></a>
+      <details class="languageMenu">
+        <summary id="language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M2.5 12h19"/></svg><span>English</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></summary>
+        <div class="languages">
+          <div class="languageTitle" data-label-key="language">Language</div>
+          <button type="button" data-language="en"><svg viewBox="0 0 60 30" aria-hidden="true"><path fill="#012169" d="M0 0h60v30H0z"/><path stroke="#fff" stroke-width="6" d="m0 0 60 30M0 30 60 0"/><path fill="#c8102e" d="M0 0v2.24L25.52 15H30zM60 0h-4.47L30 12.76V15zM60 30v-2.24L34.48 15H30zM0 30h4.47L30 17.24V15z"/><path stroke="#fff" stroke-width="10" d="M30 0v30M0 15h60"/><path stroke="#c8102e" stroke-width="6" d="M30 0v30M0 15h60"/></svg><span lang="en">English</span></button>
+          <button type="button" data-language="sr"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#fff" d="M0 0h30v20H0z"/><path fill="#0c4076" d="M0 0h30v13.34H0z"/><path fill="#c6363c" d="M0 0h30v6.67H0z"/></svg><span lang="sr-Latn">Srpski</span></button>
+        </div>
+      </details>
+    </div>
   </div>
 </header>
-<main class="wrap" id="main"><noscript>Za prikaz podataka uključi JavaScript.</noscript></main>
-<footer class="wrap"><div>Jovan Paić · Diplomski rad iz mašinskog učenja</div><button data-action="about">Izvori i licence</button></footer>
+<main class="wrap" id="main"><noscript>Enable JavaScript to explore the data. Za prikaz podataka uključi JavaScript.</noscript></main>
+<footer class="wrap"><div data-label-key="footer">Jovan Paić · Bachelor’s thesis in machine learning</div><button data-action="about" data-label-key="credits">Sources and licenses</button></footer>
 <dialog id="modal" aria-labelledby="modal-title"></dialog>
 <div id="notice" role="status"></div>
 </body>

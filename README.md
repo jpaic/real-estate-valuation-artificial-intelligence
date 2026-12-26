@@ -1,78 +1,66 @@
-# Real Estate Price Prediction Using Machine Learning
+# Kvadrat · Belgrade residential asking prices
 
-## Overview
+**Which model best estimates what a seller will ask for a home in Belgrade?** This bachelor’s thesis compares seven regression models on 1,776 residential listings. It includes the original experiment, a bilingual website and a LightGBM estimator that runs in the browser.
 
-A machine learning project for estimating real estate market prices.
+[Read the research notebook](models/real_estate_valuation.ipynb) · [Explore the website files](site/) · [Deploy on Vercel](site/README.md#deploy-the-website-on-vercel)
 
-The system collects real estate listing data, processes property features, and trains and compares several regression algorithms to predict property prices, in order to determine which approach performs best on this dataset.
+![Kvadrat showing the study sample and the comparison between test and cross-validation scores](docs/kvadrat.png)
 
-## Interactive study
+## Key findings
 
-Open `site/index.html` in a browser after cloning the repository. [Kvadrat](site/README.md) presents the dataset, methodology, individual LightGBM validation folds, seven-model comparison, map and price estimator in Serbian. The site works offline without installing Python.
+**LightGBM** had the lowest mean absolute error on the 356 held-out listings. Its average error was €23,723 lower than linear regression’s. **CatBoost** had the highest mean R² across the five validation folds. The differences between the leading models were small relative to the variation across folds.
 
----
+| Model | Test MAE | Test RMSE | Test MAPE | Test R² | Five-fold R², mean ± SD |
+|---|---:|---:|---:|---:|---:|
+| LightGBM | €69,841 | €139,249 | 19.96% | 0.7844 | 0.7317 ± 0.0438 |
+| XGBoost | €71,318 | €143,500 | 20.27% | 0.7710 | 0.7458 ± 0.0564 |
+| CatBoost | €73,694 | €151,204 | 20.45% | 0.7458 | 0.7632 ± 0.0452 |
+| Random forest | €75,669 | €151,519 | 20.93% | 0.7447 | 0.7316 ± 0.0502 |
+| Decision tree | €94,516 | €191,194 | 26.05% | 0.5936 | 0.6351 ± 0.0644 |
+| Linear regression | €93,564 | €210,748 | 24.60% | 0.5062 | 0.7065 ± 0.0348 |
+| Multilayer perceptron | €97,124 | €214,836 | 27.23% | 0.4868 | 0.6784 ± 0.0535 |
 
-## Dataset
+## Explore the study
 
-The dataset was created by collecting real estate listings and extracting relevant property information.
+Open [site/index.html](site/index.html) locally after cloning the repository. The site works offline and opens in English. The language menu switches to Serbian (Latin script).
 
-Features include:
+- **Research and data** show the price distribution, missing fields and how 1,915 source listings became the study sample.
+- **Methodology and results** let you inspect individual validation folds, compare four metrics and explore residuals and SHAP contributions.
+- **Map and listings** support filters, approximate locations and CSV downloads.
+- **Model demo** runs the trained LightGBM trees locally. It uses approximate inputs for some fields, including the neighborhood’s median distance from the center.
 
-- Location (municipality, neighborhood, distance from city center)
-- Area size
-- Number of rooms and bathrooms
-- Floor
-- Elevator, balcony, terrace
-- Heating type
-- Other property characteristics
+## Experimental design
 
-Target variable:
+The study uses 80 archived search pages from Nekretnine.rs. It retains individual residential properties with visible prices from €5,000 to €3 million and floor areas from 10 to 1,000 m². It removes repeated listings with the same known coordinates, area and price.
 
-- `price_eur` (log-transformed for training)
+All models use the same 17 inputs, the same 80/20 split and the same five training folds. Each fold fits preprocessing on its training partition. The models learn log-transformed asking prices. Predictions are converted back to euros before scoring.
 
----
+Tree models were tuned with three-fold randomized search on the training set before five-fold evaluation. This can make validation estimates optimistic. The independent test set remained outside tuning. The sample covers one portal, and related properties can appear across splits. The results describe advertised prices. They cannot establish completed sale prices or performance in a later market.
 
-## Models
+## Reproduce the experiment
 
-The project trains and compares the following regression algorithms:
+The saved [English notebook](models/real_estate_valuation.ipynb) includes tables, charts and interpretation. The website includes a reduced [snapshot](site/snapshot.js) with sample numbers and approximate locations. The original HTML archive and full training CSV are excluded from Git. Rerunning the experiment requires those local inputs.
 
-- Linear Regression
-- Decision Tree
-- Random Forest
-- XGBoost
-- CatBoost
-- LightGBM
-- Multi Layer Perceptron (MLP) neural network
+1. Create and activate a Python 3.13 virtual environment, then install the [notebook dependencies](models/requirements.txt).
 
-All models use the same preprocessing pipeline, train/test split, and cross-validation folds, to ensure a fair comparison.
+   ```sh
+   python -m pip install -r models/requirements.txt
+   ```
 
----
+2. Place the original CSV at `data/processed/nekretnine_listings.csv`. If you have the saved pages instead, place them under `data/raw/nekretnine/` and run the [offline parser](scripts/parse_nextdata_to_csv.py) from the repository root.
 
-## Evaluation
+   ```sh
+   python scripts/parse_nextdata_to_csv.py
+   ```
 
-Models are evaluated using:
+3. Launch the notebook, run its cells in order and save the outputs. Training times and neural network scores can vary across runs.
 
-- MAE
-- RMSE
-- MAPE
-- R² Score
+   ```sh
+   python -m jupyterlab models/real_estate_valuation.ipynb
+   ```
 
-Model performance is compared through cross-validation, statistical significance testing, residual analysis, and feature importance / SHAP analysis.
+4. To regenerate the website snapshot, run `python site/build.py`. The exporter checks the LightGBM holdout and validation scores against the saved notebook. See the [website guide](site/README.md) for the deployment workflow.
 
----
+## Credits and license
 
-## Technologies
-
-- Python
-- Scikit-learn
-- XGBoost, LightGBM, CatBoost
-- TensorFlow / Keras
-- SHAP
-- Pandas, NumPy
-- Matplotlib, Seaborn
-
----
-
-## Application
-
-The system can support automated property valuation and real estate market analysis by providing estimated property prices based on historical listing data.
+Research and implementation by **Jovan Paić**. The project code is available under the [MIT License](LICENSE). The photographs, Inter font, map data and listings have separate [sources and terms](site/README.md#local-assets). The preview includes [Belgrade at night](https://commons.wikimedia.org/wiki/File:Belgrade_at_night.jpg) by Dani Lavi 0007, cropped for the header under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

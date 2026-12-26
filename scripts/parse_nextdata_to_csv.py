@@ -1,32 +1,9 @@
-"""
-Parser that converts SAVED search pages from nekretnine.rs into clean CSV data.
+"""Extract listing data from locally archived Nekretnine.rs search pages.
 
-WHY THIS APPROACH (and not live scraping with the requests library)
---------------------------------------------------------------------
-Nekretnine.rs uses Next.js server-side rendering OR DataDome anti-bot protection.
-Two separate problems:
-
-1. DataDome (window.ddjskey, datadome.co script on the page) blocks "bare" HTTP
-   requests (requests/curl) with 403 before you even get HTML. This is NOT
-   an IP/domain restriction — even from a real computer `requests.get(...)` gets
-   a 403 from DataDome.
-2. The page is server-side rendered (SSR) — the complete structured JSON for all
-   listings on the page is already embedded in HTML in:
-
-       <script id="__NEXT_DATA__" type="application/json"> ... </script>
-
-   This is a BETTER data source than CSS classes (which are hashed, e.g.
-   "Price_price__kHY5L", and change on every site build) — JSON has
-   stable field names (price, rooms, surface, location.macrozone, etc.)
-
-STRATEGY
---------
-   This script ONLY parses already-saved .html files — it makes no network
-   requests. It works completely offline on files in the input directory.
-
-Usage
------
-    python parse_nextdata_to_csv.py --input-dir ../data/raw/nekretnine --out ../data/processed/nekretnine_listings.csv
+Read the serialized Next.js search results from each saved HTML file and
+write one CSV row per listing ID. This parser works entirely offline.
+Run `python scripts/parse_nextdata_to_csv.py` with the default archive
+layout or use --input-dir and --out to select other paths.
 """
 
 from __future__ import annotations
@@ -42,6 +19,7 @@ from typing import Optional
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s", datefmt="%H:%M:%S")
 log = logging.getLogger("parse_nextdata_to_csv")
+DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 
 NEXT_DATA_PATTERN = re.compile(
     r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', re.DOTALL
@@ -129,9 +107,7 @@ def _surface_to_float(surface: str) -> Optional[float]:
 
 
 def _feature_present(feature_list: list, feature_type: str) -> Optional[bool]:
-    """Returns True if feature_type is present in featureList, otherwise None
-    (not False, because absence from this list does not guarantee that the
-    property DOESN'T have that feature — only that the site didn't highlight it)."""
+    """Return True for listed amenities and None for unspecified amenities."""
     if not feature_list:
         return None
     present = any(f.get("type") == feature_type for f in feature_list)
@@ -150,8 +126,7 @@ def extract_next_data(html: str) -> Optional[dict]:
 
 
 def find_results_list(next_data: dict) -> list:
-    """Next.js dehydrates react-query caches into queries[]; we look for the one
-    containing search results (has 'results' key in state.data)."""
+    """Find the cached query containing the search results."""
     try:
         queries = next_data["props"]["pageProps"]["dehydratedState"]["queries"]
     except (KeyError, TypeError):
@@ -274,8 +249,8 @@ def run(input_dir: str, out_path: str) -> Path:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Parses saved nekretnine.rs HTML pages into CSV")
-    parser.add_argument("--input-dir", default="../data/raw/nekretnine", help="Directory with saved .html pages")
-    parser.add_argument("--out", default="../data/processed/nekretnine_listings.csv", help="Output CSV path")
+    parser.add_argument("--input-dir", default=str(DATA_DIR / "raw" / "nekretnine"), help="Directory with saved .html pages")
+    parser.add_argument("--out", default=str(DATA_DIR / "processed" / "nekretnine_listings.csv"), help="Output CSV path")
     args = parser.parse_args()
     run(args.input_dir, args.out)
 
