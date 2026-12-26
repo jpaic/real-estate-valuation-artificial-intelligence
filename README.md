@@ -6,6 +6,10 @@ A machine learning project for estimating real estate market prices.
 
 The system collects real estate listing data, processes property features, and trains and compares several regression algorithms to predict property prices, in order to determine which approach performs best on this dataset.
 
+## Interactive study
+
+Open `site/index.html` in a browser after cloning the repository. [Kvadrat](site/README.md) presents the dataset, methodology, individual LightGBM validation folds, seven-model comparison, map and price estimator in Serbian. The site works offline without installing Python.
+
 ---
 
 ## Dataset

@@ -1,0 +1,41 @@
+# Kvadrat · Procena cena nekretnina u Beogradu
+
+Diplomski rad o proceni oglašenih cena. Stranice Istraživanje, Podaci, Metodologija i Rezultati prikazuju poređenje sedam modela. Mapa, pretraga oglasa i demonstracija modela dopunjuju analizu.
+
+The homepage compares test metrics to five-fold means. The notebook used three-fold parameter search on training data before five-fold evaluation. This is not nested CV. Study charts use the notebook table, the cleaned rows and the rebuilt LightGBM holdout predictions. For the SHAP chart, build.py combines one-hot contributions within each original feature per observation, verifies additivity on the log scale, then averages absolute values over all holdout rows.
+
+Open `index.html` in a current desktop or mobile browser. The dashboard, map and estimator work offline with the generated `snapshot.js` alongside the page. Only the source links require internet access.
+
+## Rebuild from the repository root
+
+Tested with Python 3.13. Use a virtual environment and run the following commands.
+
+```sh
+python -m pip install -r site/requirements.txt
+python site/build.py
+```
+
+The script reads `data/processed/nekretnine_listings.csv` and the saved seven-model comparison in `models/procena_vrednosti_nekretnina.ipynb`. The local CSV is needed only to rebuild the included `snapshot.js`. The snapshot uses sequential sample numbers, coordinates rounded to three decimal places, and distances rounded to 0.1 km. Original listing IDs, links, addresses and contact details are omitted. The map and estimator use these approximate locations and distances. Training and evaluation use the original precision.
+
+The build applies the notebook’s visibility, category, price, area and duplication rules. It trains LightGBM with the saved settings on the original 80% training split and exports numeric scaling parameters, one-hot categories and decision trees. The methodology page displays precomputed scores from five shuffled folds (seed 42). Each fold fits fresh preprocessing and model instances on 1,136 rows and validates on 284. The build checks the means and population standard deviations of all four metrics, along with the four holdout scores, against the notebook and stops on a mismatch. Refresh the notebook table and review the study commentary and sample counts in study.js if you change the data or training procedure.
+
+## Interpretation
+
+The original sample contains 1,915 ads. The dashboard retains 1,776 residential listings, including 43 without coordinates. Points can overlap, and the map opens on the urban center. The crosshair fits all matching locations. Higher zoom enlarges the local map without fetching additional street detail. The ranked comparison excludes unknown locations. Each price per square metre is computed before taking the median. Filters affect the map and the listing browser. Research figures use the entire cleaned sample or the stated split. CSV export uses the rows in the current view, or the complete snapshot on the estimator and model pages.
+
+The estimator uses the neighborhood median distance to the center. It maps apartment room counts to the corresponding Serbian listing type when available and uses a representative listing type for combined house categories. The original holdout scores describe the notebook inputs. They do not validate these additional form assumptions. Estimates describe asking prices and do not establish transaction values.
+
+## Local assets
+
+The cover cycles through four local photographs every 30 seconds. The dots select a photograph and restart its timer. Pause and resume with the button next to the dots. Each photograph is displayed with a responsive crop. Credits in rotation order from Wikimedia Commons follow.
+
+- [Belgrade at night](https://commons.wikimedia.org/wiki/File:Belgrade_at_night.jpg) by Dani Lavi 0007 · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- [Beograd – Hotel Moskva](https://commons.wikimedia.org/wiki/File:Beograd_-_Hotel_Moskva_%2830011861277%29.jpg) by Fred Romero · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)
+- [Panorama sa Beograđanke na Terazije](https://commons.wikimedia.org/wiki/File:Panorama_sa_Beogra%C4%91anke_na_Terazije_-_panoramio.jpg) by Mister No · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)
+- [Sunset at Gardos](https://commons.wikimedia.org/wiki/File:Sunset_at_Gardos.jpg) by AlexShotss · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+
+Other assets
+
+- [Inter](https://rsms.me/inter/) is bundled under the SIL Open Font License in assets/Inter-LICENSE.txt.
+- The map paths are derived from [OpenFreeMap](https://openfreemap.org/) tiles at zoom levels 11 and 12 using the [OpenMapTiles](https://openmaptiles.org/) schema. © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Map data in assets/map.js is available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The paths use Web Mercator metres with origin (2270000, 5590000), 5 metres per unit and downward-positive y.
+- Listings come from the project’s saved Nekretnine.rs pages. Review data redistribution permissions before public hosting. All data used by this static site is readable by visitors.
