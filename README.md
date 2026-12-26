@@ -2,9 +2,9 @@
 
 **Which model best estimates what a seller will ask for a home in Belgrade?** This bachelor’s thesis compares seven regression models on 1,776 residential listings. It includes the original experiment, a bilingual website and a LightGBM estimator that runs in the browser.
 
-[Notebook](models/real_estate_valuation.ipynb) · [Explore the website files](site/)
+[**Explore Quadrat**](https://jp-quadrat.vercel.app/) · [Notebook](models/real_estate_valuation.ipynb) · [Website source](site/)
 
-![Quadrat showing the study sample and the comparison between test and cross-validation scores](docs/quadrat.png)
+[![Quadrat showing the study sample and the comparison between test and cross-validation scores](docs/quadrat.png)](https://jp-quadrat.vercel.app/)
 
 ## Key findings
 
@@ -22,7 +22,7 @@
 
 ## Explore the study
 
-Open [site/index.html](site/index.html) locally after cloning the repository. The site works offline and opens in English. The language menu switches to Serbian (Latin script).
+Open [Quadrat](https://jp-quadrat.vercel.app/) in your browser or open [site/index.html](site/index.html) locally after cloning the repository. The site works offline and opens in English. The language menu switches to Serbian (Latin script).
 
 - **Research and data** show the price distribution, missing fields and how 1,915 source listings became the study sample.
 - **Methodology and results** let you inspect individual validation folds, compare four metrics and explore residuals and SHAP contributions.
