@@ -1,10 +1,10 @@
-# Kvadrat · Belgrade residential asking prices
+# Quadrat · Belgrade residential asking prices
 
 **Which model best estimates what a seller will ask for a home in Belgrade?** This bachelor’s thesis compares seven regression models on 1,776 residential listings. It includes the original experiment, a bilingual website and a LightGBM estimator that runs in the browser.
 
-[Read the research notebook](models/real_estate_valuation.ipynb) · [Explore the website files](site/) · [Deploy on Vercel](site/README.md#deploy-the-website-on-vercel)
+[Notebook](models/real_estate_valuation.ipynb) · [Explore the website files](site/)
 
-![Kvadrat showing the study sample and the comparison between test and cross-validation scores](docs/kvadrat.png)
+![Quadrat showing the study sample and the comparison between test and cross-validation scores](docs/quadrat.png)
 
 ## Key findings
 
@@ -39,7 +39,7 @@ Tree models were tuned with three-fold randomized search on the training set bef
 
 ## Reproduce the experiment
 
-The saved [English notebook](models/real_estate_valuation.ipynb) includes tables, charts and interpretation. The website includes a reduced [snapshot](site/snapshot.js) with sample numbers and approximate locations. The original HTML archive and full training CSV are excluded from Git. Rerunning the experiment requires those local inputs.
+The [notebook](models/real_estate_valuation.ipynb) includes tables, charts and interpretation. The website includes a reduced [snapshot](site/snapshot.js) with sample numbers and approximate locations. The original HTML archive and full training CSV are excluded from Git. Rerunning the experiment requires those local inputs.
 
 1. Create and activate a Python 3.13 virtual environment, then install the [notebook dependencies](models/requirements.txt).
 
@@ -59,7 +59,7 @@ The saved [English notebook](models/real_estate_valuation.ipynb) includes tables
    python -m jupyterlab models/real_estate_valuation.ipynb
    ```
 
-4. To regenerate the website snapshot, run `python site/build.py`. The exporter checks the LightGBM holdout and validation scores against the saved notebook. See the [website guide](site/README.md) for the deployment workflow.
+4. To regenerate the [website snapshot](site/README.md#rebuild-the-research-snapshot-from-the-repository-root), run `python site/build.py`. The exporter checks the LightGBM holdout and validation scores against the notebook.
 
 ## Credits and license
 

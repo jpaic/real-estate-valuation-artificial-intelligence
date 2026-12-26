@@ -273,14 +273,14 @@ function download(){
     ...data.map(r=>[r.id,cityLabel(r.city),r.hood,typeLabel(r.type),r.area,r.rooms,r.baths,r.price,r.unit.toFixed(2),r.fresh])];
   const csv=lines.map(line=>line.map(v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));
-  a.download='kvadrat-belgrade-'+data.length+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  a.download='quadrat-belgrade-'+data.length+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 }
 const views={overview:study,data:dataset,methods,models:results,map:overview,listings,estimator};
 function render(state){
   clearInterval(photoTimer);
   route=Object.hasOwn(views,location.hash.slice(1))?location.hash.slice(1):'overview';
   $$('nav a').forEach(a=>a.hash==='#'+(route==='listings'?'data':route)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
-  document.title=$('nav [aria-current]').textContent+' · Kvadrat '+ui.cityName;
+  document.title=$('nav [aria-current]').textContent+' · Quadrat '+ui.cityName;
   destroyMap();views[route](state);
 }
 const languageMenu=$('.languageMenu');
@@ -310,7 +310,7 @@ for(const button of $$('[data-language]'))button.onclick=()=>{
     chart:$('select[name=score],select[name=transform],select[name=evaluation]')?.value
   };
   setLanguage(button.dataset.language);
-  try{localStorage.setItem('kvadrat.language',language)}catch{/* The current tab still works. */}
+  try{localStorage.setItem('quadrat.language',language)}catch{/* The current tab still works. */}
   render(state);
 };
 document.addEventListener('change',e=>{

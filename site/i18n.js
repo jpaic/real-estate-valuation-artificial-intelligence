@@ -313,5 +313,5 @@ function setLanguage(next){
   }
 }
 let preference;
-try{preference=localStorage.getItem('kvadrat.language')}catch{/* Storage may be disabled. */}
+try{preference=localStorage.getItem('quadrat.language')??localStorage.getItem('kvadrat.language')}catch{/* Storage may be disabled. */}
 setLanguage(preference);

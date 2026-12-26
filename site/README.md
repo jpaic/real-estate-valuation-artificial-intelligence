@@ -1,27 +1,10 @@
-# Kvadrat · Estimating property prices in Belgrade
+# Quadrat · Estimating property prices in Belgrade
 
-An interactive companion to the [research notebook](../models/real_estate_valuation.ipynb). Explore the sample, compare seven regression models, inspect validation folds and try the price estimator. English is the default. The language menu also offers Serbian (Latin script) and stores the choice in the browser when local storage is available.
+An interactive companion to the [notebook](../models/real_estate_valuation.ipynb). Explore the sample, compare seven regression models, inspect validation folds and try the price estimator. English is the default. The language menu also offers Serbian (Latin script) and stores the choice in the browser when local storage is available.
 
 The homepage compares test metrics to five-fold means. The notebook used three-fold parameter search on training data before five-fold evaluation. This is not nested CV. Study charts use the notebook table, the cleaned rows and the rebuilt LightGBM holdout predictions. For the SHAP chart, build.py combines one-hot contributions within each original feature per observation, verifies additivity on the log scale, then averages absolute values over all holdout rows.
 
 Open `index.html` in a current desktop or mobile browser. The dashboard, map and estimator work offline with the generated `snapshot.js` alongside the page. Only the source links require internet access.
-
-## Deploy the website on Vercel
-
-1. Import the GitHub repository as a new Vercel project.
-2. Set **Root Directory** to `site` and choose **Other** as the framework preset.
-3. Leave the build and output overrides disabled and select **Deploy**.
-
-The [Vercel configuration](vercel.json) skips dependency installation and runs `node publish.mjs`. It copies the browser files to `dist/`. The committed snapshot contains the data and trained estimator. Deployment requires no environment variables, Python installation, raw CSV or notebook execution. Each route uses a URL fragment such as `/#methods`.
-
-To preview the same output locally, run these commands from the repository root and open [localhost:8000](http://localhost:8000).
-
-```sh
-node site/publish.mjs
-python -m http.server 8000 --bind 127.0.0.1 --directory site/dist
-```
-
-See [Vercel build settings](https://vercel.com/docs/builds/configure-a-build) and the [project configuration reference](https://vercel.com/docs/project-configuration/vercel-json).
 
 ## Rebuild the research snapshot from the repository root
 
